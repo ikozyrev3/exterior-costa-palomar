@@ -1,0 +1,12 @@
+{
+  "challenge_module": "SteklovLean.Palomar.Costa.Challenge",
+  "solution_module": "SteklovLean.Palomar.Costa.Solution",
+  "theorem_names": [
+    "CostaChallenge.theorem_A"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

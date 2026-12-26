@@ -1,0 +1,118 @@
+version: v0.4
+
+project:
+  name: "The Costa surface with a free-boundary hole"
+  description: |
+    A Lean 4 / Mathlib formalization of Theorem A of I. Kozyrev, "The Costa
+    surface with a free-boundary hole: an embedded exterior free-boundary
+    minimal surface with three ends" (arXiv:2610.36741).
+
+    An exterior free-boundary minimal surface is a minimal surface in the
+    closed exterior of the open unit ball of R^3 whose boundary lies on the
+    unit sphere and meets it orthogonally. The Costa surface is placed with its
+    saddle point at the origin. The theorem states that for every sufficiently
+    small e > 0 the part of the Costa surface outside the ball of radius e,
+    scaled by 1/e, can be deformed into a connected, orientable, properly
+    embedded surface of this kind. It has genus one, one boundary circle, two
+    catenoidal ends and one planar end, it has the symmetries of the Costa
+    surface, and it is unstable. As e tends to 0, the surfaces scaled back by e
+    converge smoothly to the Costa surface on compact sets away from the origin.
+
+    The statement uses only Mathlib. The Costa surface is given by its
+    Weierstrass data on the square torus, with the Weierstrass function of
+    Mathlib. The deformation is written explicitly as a flow for a small time
+    with the bound C e min(|x|, 1). The theorem has no further hypotheses: the
+    embeddedness of the Costa surface, the absence of bounded Jacobi fields
+    with its symmetries and the Schauder estimates are proved in the library.
+
+    Not part of the formal statement: Theorem B on the Costa-Hoffman-Meeks
+    surfaces of higher genus, the lower bounds for the Morse index, and the
+    numerical experiments of the paper.
+  authors:
+    - name: "Igor Kozyrev"
+      orcid: "0009-0001-9099-7320"
+  responsible_maintainers:
+    - name: "Igor Kozyrev"
+      orcid: "0009-0001-9099-7320"
+  license: Apache-2.0
+
+classification:
+  arxiv: [math.DG, math.AP]
+  msc2020: [53A10, 49Q05, 53C42]
+
+sources:
+  - title: "The Costa surface with a free-boundary hole: an embedded exterior free-boundary minimal surface with three ends"
+    type: paper
+    authors: ["Igor Kozyrev"]
+    id: "arXiv:2610.36741"
+    relationship: formalizes
+    author_endorsement: participated
+    note: >-
+      Formalizes Theorem A (thm:A) in full. The definitions follow the
+      definition of an exterior free-boundary minimal surface and Sections 2
+      and 3 of the paper. Theorem B and the index estimates are not part of
+      the entry.
+  - title: "Exterior free-boundary minimal surfaces of every topological type with at least two ends"
+    type: paper
+    authors: ["Igor Kozyrev"]
+    id: "arXiv:2610.18832"
+    relationship: background
+    note: "Embedded examples with catenoidal ends only, by a different construction."
+
+related_formalizations:
+  - id: "https://github.com/ikozyrev3/exterior-fbms-palomar"
+    relationship: builds-on
+    note: >-
+      Formalization of arXiv:2610.18832 by the same author. Both repositories
+      are slices of one library, and the definitions of an exterior
+      free-boundary minimal surface and of its ends agree. The theorems are
+      different.
+
+scope:
+  formalized:
+    - "CostaChallenge.theorem_A"
+  exclusions:
+    - "Theorem B: the Costa-Hoffman-Meeks surfaces of every genus."
+    - "The lower bounds for the Morse index."
+    - "An explicit value of the bound for the size of the hole, and uniqueness of the surfaces."
+    - "The numerical experiments."
+  hypotheses_notes:
+    - "The theorem has no hypotheses."
+    - "The radii, the cut-off functions and the extension of the normal in the construction of the flow are chosen existentially; the Costa surface and its normal are determined."
+    - "Embedded means injective and proper as a map into the closed exterior of the open unit ball."
+    - "The genus is half the dimension of the first rational homology of the closed surface obtained by adding the punctures and gluing a disk to the boundary circle; orientability is stated separately."
+    - "Unstable means that the area has a negative second derivative along a compactly supported smooth deformation which preserves the unit sphere."
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      tool_setup: "OpenAI Codex CLI (GPT-6.3-astra) on a dedicated server, November to December 2026"
+      notes: >-
+        Wrote a large part of the library, in particular the Costa surface and
+        the linear theory, from goal documents.
+    - method: agent
+      tool_setup: "Anthropic Claude Code (Claude Opus 5.5 and Opus 5.6; for a few hours Claude Fable 5.2) on the same server, December 2026"
+      notes: >-
+        Wrote the rest of the library, including the final assembly and the
+        proofs that replace the results cited in the paper, and the Challenge,
+        the Solution and the generator of this slice.
+    - method: agent
+      tool_setup: "Anthropic Claude Code, separate coordinating session"
+      notes: >-
+        Goal documents, comparison of the Lean statements with the paper, a
+        paper sketch of the proof that there are no equivariant Jacobi fields,
+        and repeated checks.
+    - method: manual
+      notes: >-
+        The author directed the work, chose the scope and approved the
+        statement of the Challenge. AI systems were also used substantially in
+        the preparation of the paper; see the statement in the paper.
+
+review:
+  status: "agent-reviewed statement, approved by the author; kernel-checked proof"
+  notes: >-
+    Two agents compared the Challenge with the definitions and Theorem A of the
+    paper, field by field, including the one-sided derivatives at the boundary
+    and the second derivative of the area. The proof is accepted by the Lean
+    kernel through lake comparator and by con-ron, con-leche and NanoDa.

@@ -1,0 +1,224 @@
+module
+
+public import SteklovLean.Costa.MeridianTangentialActualAssembly
+public import SteklovLean.Costa.MeridianTangentialScaledVector
+
+@[expose] public section
+
+noncomputable section
+namespace SteklovLean.Costa
+open CostaChallenge Complex Set Metric Filter Manifold
+open scoped NNReal ENNReal ContDiff Topology Manifold RealInnerProductSpace
+set_option maxHeartbeats 6000000
+set_option synthInstance.maxHeartbeats 20000
+set_option maxSynthPendingDepth 8
+set_option linter.style.haveILetI false
+attribute [local instance] boundaryHessianCovectorNormedAddCommGroup boundaryHessianCovectorNormedSpace
+  boundaryHessianTensorNormedAddCommGroup boundaryHessianTensorNormedSpace
+  weightedRobinSourceNormedAddCommGroup weightedRobinSourceNormedSpace
+
+/-- The assembled problem retains smooth oblique coefficients and their derivative bounds. -/
+theorem costaArticle_constructed_tangentialDerivative_assembledVectorRegular
+    (H : HoffmanMeeks1985CostaEmbeddedness) (α : ℝ≥0) (hp : 0 < α) (hl : α < 1)
+    (D : CostaBackground) (ha : costaChallengeIsArticleBackground D)
+    (he : costaChallengeEquivariantExtension D)
+    (N : CostaNoEquivariantKernel) (I : GilbargTrudinger1983InteriorSchauder)
+    (O : GilbargTrudinger1983FlatObliqueSchauderHolder) :
+    ∃ δ M ρ₀ : ℝ, 0 < δ ∧ 0 < M ∧ 0 < ρ₀ ∧ ∃ K : CostaGTFlatObliqueControls, K.alpha = α ∧
+    ∃ K' : CostaGTFlatObliqueControls, K'.alpha = K.alpha ∧ ∃ B CS : ℝ≥0, 0 < CS ∧
+    ∀ e : CostaSmallParameter (costaUniformSequenceCutoff H),
+      e.val < δ → ∀ hr : e.val < costaExteriorAtlasRadius H,
+      letI := costaExteriorChartedSpace H e.val e.property.1 hr
+      letI := costaExteriorChartedSpace_isManifold H e.val e.property.1 hr
+      ∃ u : CostaUniformSequenceSource H K.alpha e, costaArticleXSize H K.alpha e u ≤ M*e.val ∧
+      (∀ x : costaCarrierRegularSet e.val,
+        costaWeightedHoleJacobiContinuousOperator H e.val e.property.1 K.alpha u.val x.val +
+          costaRegularCarrierResidual D H e.val e.property.1 K.alpha u.val x = 0) ∧
+      (∀ p : costaRegularExteriorSet e.val, SurfaceModel.IsBoundaryPoint p →
+        costaChallengeTransportedEquation D
+          (fun q : costaRegularExteriorSet e.val => D.position q.val)
+          (fun q : costaRegularExteriorSet e.val => D.normal q.val)
+          (fun q : costaRegularExteriorSet e.val => costaChallengeWeightedValue H e.val e.property.1 K.alpha u.val q.val)
+          (fun q : costaRegularExteriorSet e.val => D.theta q.val) p) ∧
+      (let X := costaChallengeWeightedSurface H e.val e.property.1 K.alpha u.val D ∘
+        costaRegularExteriorHomeomorph H e.val (hr.trans_le (costaExteriorAtlasRadius_le H))
+       Topology.IsClosedEmbedding X ∧ IsCostaSymmetric (range X) ∧
+       ContMDiff SurfaceModel 𝓘(ℝ, Space) 3 X ∧
+       (∀ p, Function.Injective (mvfderiv SurfaceModel X p)) ∧
+       (∀ p, 1 ≤ ‖X p‖) ∧ (∀ p, ‖X p‖ = 1 ↔ SurfaceModel.IsBoundaryPoint p) ∧
+       (∀ c ∈ IsManifold.maximalAtlas SurfaceModel ∞ (costaRegularExteriorSet e.val),
+         ∀ p ∈ c.source,
+           parametricMeanCurvatureTraceNumerator (X ∘ (c.extend SurfaceModel).symm)
+             (c.extend SurfaceModel).target (c.extend SurfaceModel p) = 0 ∧
+           (SurfaceModel.IsInteriorPoint p →
+             ContDiffAt ℝ ∞ (X ∘ (c.extend SurfaceModel).symm) (c.extend SurfaceModel p))) ∧
+       ∀ p, SurfaceModel.IsBoundaryPoint p → X p ∈ Set.range (mvfderiv SurfaceModel X p)) ∧
+      (∃ Q : ℝ, 0 < Q ∧ ∃ ends : Fin 3 → Set (CostaArticleExteriorDomain e.val),
+        let f := fun i : Fin 3 => costaUnscaledEndProfile e.val
+          (costaSolvedEndProfileFamily H e.val e.property.1 K.alpha u.val i)
+        let μ : Fin 3 → ℝ := ![0,-costaCatenoidLogCoefficient / e.val,costaCatenoidLogCoefficient / e.val]
+        (∀ i, IsOpen (ends i)) ∧
+        (∀ i j, i ≠ j → Disjoint (ends i) (ends j)) ∧
+        (∃ core : Set (CostaArticleExteriorDomain e.val), IsCompact core ∧
+          ∀ p, p ∉ core ↔ ∃ i, p ∈ ends i) ∧
+        (∀ i, ∃ chart : {x : CostaEndPlane | Q < ‖x‖} ≃ₜ ends i,
+          ∀ x, costaChallengeWeightedSurface H e.val e.property.1 K.alpha u.val D (chart x).val =
+            costaEndGraphPoint (f i) x.val) ∧
+        (∃ ζ B : Fin 3 → ℝ, ∀ i, 0 ≤ B i ∧
+          ContDiffOn ℝ ∞ (f i) {x | Q < ‖x‖} ∧
+          (∀ x : CostaEndPlane, Q ≤ ‖x‖ →
+            |f i x - (μ i * Real.log ‖x‖ + ζ i)| ≤ B i / ‖x‖) ∧
+          IsMazetMendesRegularEndGraph (f i) (μ i) (ζ i) ∧ CostaGradientVanishes (f i)) ) ∧
+      ∀ p : costaRegularExteriorSet e.val, SurfaceModel.IsBoundaryPoint p →
+        ∃ W : CostaActualGTChartAssembly H e.val e.property.1 K.alpha u.val 0 K,
+          (⟨p.val,p.property.2⟩ : CostaPhysicalHoleCarrier e.val) =
+            costaGTPhysicalArticleCarrierMap e.val W.rho W.delta W.rho_pos W.delta_pos
+              W.rho_eq W.delta_small W.gamma 0 W.chart W.level_closed 0 ∧ W.rho = ρ₀ ∧
+          ContDiffOn ℝ 3 (fun q => W.problem.solution (costaGTSpatialDilation (1/4) q))
+            costaGTQuarterHalfSquare ∧
+          (∃ C : ℝ≥0, HolderOnWith C K.alpha
+            (iteratedFDerivWithin ℝ 3 (fun q => W.problem.solution (costaGTSpatialDilation (1/4) q))
+              costaGTQuarterHalfSquare) costaGTQuarterHalfSquare) ∧
+          (let f := fun q => W.problem.solution (costaGTSpatialDilation (1/4) q)
+           let v := fun z => fderivWithin ℝ f costaGTQuarterHalfSquare z (1,0)
+           ContDiffOn ℝ 2 v costaGTQuarterHalfSquare ∧
+           (∀ z ∈ costaGTQuarterHalfSquare,
+             v z = (1/4:ℝ) * W.problem.solutionGradient (costaGTSpatialDilation (1/4) z) (1,0)) ∧
+           (∃ A : ℝ≥0, HolderOnWith A K.alpha (iteratedFDerivWithin ℝ 2 v costaGTQuarterHalfSquare)
+             costaGTQuarterHalfSquare) ∧
+           (∃ J : CostaGTClosedOneSidedJets (fun z => v (costaGTSpatialDilation (1/4) z)),
+             ∃ A : ℝ≥0, HolderOnWith A K.alpha J.hessian costaGTOuterHalfSquare ∧
+               ∀ z ∈ costaGTOuterHalfSquare,
+                 J.hessian z = (1/16:ℝ) • iteratedFDerivWithin ℝ 2 v costaGTQuarterHalfSquare
+                   (costaGTSpatialDilation (1/4) z))) ∧
+          ∃ Q : CostaGTFlatObliqueProblem K', Q.solution = W.problem.solution ∧
+            Q.solutionGradient = W.problem.solutionGradient ∧ Q.solutionHessian = W.problem.solutionHessian ∧
+            Q.b1 = 0 ∧ Q.b2 = 0 ∧ Q.c = 0 ∧
+            (∀ x (hx : x ∈ costaGTOuterHalfSquare),
+              let ψ := costaGTPhysicalArticleMap W.gamma 0 e.val W.rho W.chart
+              let E := costaGTPhysicalArticleMap_fderivEquiv e.val e.property.1 W.rho W.rho_pos W.rho_le
+                W.gamma W.gamma_smooth 0 W.chart W.speed_lower W.acceleration_bound x hx
+              let P := costaGTChartSymbolFrame E (fderiv ℝ (costaArticleSectionKernel D)
+                (ψ x,e.val * W.problem.solution x))
+                (costaGTPhysicalGradientFromJet e.val E (W.problem.solutionGradient x))
+              let F := costaGTChartHeightOperator e.val E (iteratedFDeriv ℝ 2 ψ x)
+                (costaArticleSectionKernel D) (ψ x,e.val * W.problem.solution x) (W.problem.solutionGradient x)
+              Q.a11 x = e.val^2*W.rho^2*inner ℝ P.1 P.1 ∧
+              Q.a12 x = e.val^2*W.rho^2*inner ℝ P.1 P.2 ∧
+              Q.a22 x = e.val^2*W.rho^2*inner ℝ P.2 P.2 ∧
+              Q.source x = -(e.val*W.rho^2)*F 0) ∧
+            CostaGTBoundaryVectorFirstOrderControls K' Q B B ∧
+            (∀ x ∈ costaGTBoundaryInterval,
+              ContDiffAt ℝ ∞ Q.beta1 x ∧ ContDiffAt ℝ ∞ Q.beta2 x ∧
+              ContDiffAt ℝ ∞ Q.boundaryDerivative x) ∧
+            (∃ M L : ℝ, 0 ≤ M ∧ 0 ≤ L ∧
+              (∀ x ∈ Icc (-(1/128:ℝ)) (1/128), DifferentiableAt ℝ (costaGTTangentialRobinData K' Q) x) ∧
+              costaGTRealHolderBound (Icc (-(1/128:ℝ)) (1/128)) K'.alpha M L
+                (deriv (costaGTTangentialRobinData K' Q))) ∧
+            (∃ C : ℝ≥0, ∃ F : CostaGTPlane → ℝ,
+              HolderOnWith C K.alpha F costaGTQuarterHalfSquare ∧
+              (∀ z ∈ interior costaGTQuarterHalfSquare,
+                let y := costaGTSpatialDilation (1/4) z
+                F z = fderiv ℝ Q.source y (1,0) -
+                  fderiv ℝ Q.a11 y (1,0) * W.problem.solutionHessian y ![(1,0),(1,0)] -
+                  fderiv ℝ Q.a12 y (1,0) * (W.problem.solutionHessian y ![(1,0),(0,1)] +
+                    W.problem.solutionHessian y ![(0,1),(1,0)]) -
+                  fderiv ℝ Q.a22 y (1,0) * W.problem.solutionHessian y ![(0,1),(0,1)]) ∧
+              (∀ z ∈ interior costaGTQuarterHalfSquare,
+                ∀ f ∈ [Q.source,Q.a11,Q.a12,Q.a22],
+                  DifferentiableAt ℝ f (costaGTSpatialDilation (1/4) z)) ∧
+              (∀ z ∈ interior costaGTQuarterHalfSquare,
+                let y := costaGTSpatialDilation (1/4) z
+                Q.a11 y * fderiv ℝ W.problem.solutionHessian y (1,0) ![(1,0),(1,0)] +
+                  Q.a12 y * (fderiv ℝ W.problem.solutionHessian y (1,0) ![(1,0),(0,1)] +
+                    fderiv ℝ W.problem.solutionHessian y (1,0) ![(0,1),(1,0)]) +
+                  Q.a22 y * fderiv ℝ W.problem.solutionHessian y (1,0) ![(0,1),(0,1)] = F z)) ∧
+            (∀ x ∈ costaGTBoundaryIntervalInterior,
+              (Q.beta1 x * W.problem.solutionHessian (x,0) ![(1,0),(1,0)] +
+               Q.beta2 x * W.problem.solutionHessian (x,0) ![(1,0),(0,1)] +
+               W.problem.solutionGradient (x,0) (1,0) = costaGTTangentialRobinData K' Q x) ∧
+              HasDerivAt (costaGTTangentialRobinData K' Q)
+                (deriv Q.boundaryDerivative x -
+                  (deriv (deriv Q.beta1) x * W.problem.solutionGradient (x,0) (1,0) +
+                    deriv Q.beta1 x * W.problem.solutionHessian (x,0) ![(1,0),(1,0)]) -
+                  (deriv (deriv Q.beta2) x * W.problem.solutionGradient (x,0) (0,1) +
+                    deriv Q.beta2 x * W.problem.solutionHessian (x,0) ![(1,0),(0,1)])) x) ∧
+            (let f := fun q => W.problem.solution (costaGTSpatialDilation (1/4) q)
+          let v := fun z => fderivWithin ℝ f costaGTQuarterHalfSquare z (1,0)
+          ∃ J : CostaGTClosedOneSidedJets (fun z => v (costaGTSpatialDilation (1/4) z)), ∃ A : ℝ≥0,
+            HolderOnWith A K.alpha J.hessian costaGTOuterHalfSquare ∧
+            (∀ z ∈ costaGTOuterHalfSquare,
+              J.hessian z = (1/16:ℝ) • iteratedFDerivWithin ℝ 2 v costaGTQuarterHalfSquare
+                (costaGTSpatialDilation (1/4) z)) ∧
+            ∃ C : ℝ≥0, ∃ F : CostaGTPlane → ℝ,
+              HolderOnWith C K.alpha F costaGTQuarterHalfSquare ∧
+              (∃ C' : ℝ≥0, HolderOnWith C' K.alpha
+                (fun z => (1/1024:ℝ) * F (costaGTSpatialDilation (1/4) z)) costaGTOuterHalfSquare) ∧
+              (∀ z ∈ interior costaGTQuarterHalfSquare,
+                let y := costaGTSpatialDilation (1/4) z
+                F z = fderiv ℝ Q.source y (1,0) -
+                  fderiv ℝ Q.a11 y (1,0) * W.problem.solutionHessian y ![(1,0),(1,0)] -
+                  fderiv ℝ Q.a12 y (1,0) * (W.problem.solutionHessian y ![(1,0),(0,1)] +
+                    W.problem.solutionHessian y ![(0,1),(1,0)]) -
+                  fderiv ℝ Q.a22 y (1,0) * W.problem.solutionHessian y ![(0,1),(0,1)]) ∧
+              (∀ z ∈ costaGTOuterHalfSquareInterior,
+                let y := costaGTSpatialDilation (1/4) (costaGTSpatialDilation (1/4) z)
+                Q.a11 y * J.hessian z ![(1,0),(1,0)] +
+                  Q.a12 y * (J.hessian z ![(1,0),(0,1)] + J.hessian z ![(0,1),(1,0)]) +
+                  Q.a22 y * J.hessian z ![(0,1),(0,1)] =
+                    (1/1024:ℝ) * F (costaGTSpatialDilation (1/4) z)) ∧
+            (∃ A' M' L' : ℝ, 0 ≤ A' ∧ 0 ≤ M' ∧ 0 ≤ L' ∧
+              (∀ x ∈ costaGTBoundaryInterval,
+                ‖(1/4:ℝ) * costaGTTangentialRobinData K' Q ((1/16:ℝ)*x)‖ ≤ A' ∧
+                HasDerivAt (fun t => (1/4:ℝ) * costaGTTangentialRobinData K' Q ((1/16:ℝ)*t))
+                  ((1/64:ℝ) * deriv (costaGTTangentialRobinData K' Q) ((1/16:ℝ)*x)) x) ∧
+              costaGTRealHolderBound costaGTBoundaryInterval K'.alpha M' L'
+                (fun x => (1/64:ℝ) * deriv (costaGTTangentialRobinData K' Q) ((1/16:ℝ)*x))) ∧
+            (∀ x ∈ costaGTBoundaryInterval,
+              costaGTScaledBeta1 (1/4) (costaGTScaledBeta1 (1/4) Q.beta1) x * J.gradient (x,0) (1,0) +
+              costaGTScaledBeta2 (1/4) (costaGTScaledBeta2 (1/4) Q.beta2) x * J.gradient (x,0) (0,1) +
+              v (costaGTSpatialDilation (1/4) (x,0)) =
+                (1/4:ℝ) * costaGTTangentialRobinData K' Q ((1/16:ℝ)*x)) ∧
+            ∃ R : CostaGTFlatObliqueProblem (costaGTQuarterControls (costaGTQuarterControls K')),
+              R.a11 = costaGTScaledA11 (1/4) (costaGTScaledA11 (1/4) Q.a11) ∧
+              R.a12 = costaGTScaledA12 (1/4) (costaGTScaledA12 (1/4) Q.a12) ∧
+              R.a22 = costaGTScaledA22 (1/4) (costaGTScaledA22 (1/4) Q.a22) ∧
+              R.b1 = 0 ∧ R.b2 = 0 ∧ R.c = 0 ∧
+              R.beta1 = costaGTScaledBeta1 (1/4) (costaGTScaledBeta1 (1/4) Q.beta1) ∧
+              R.beta2 = costaGTScaledBeta2 (1/4) (costaGTScaledBeta2 (1/4) Q.beta2) ∧
+              R.solution = (fun z => v (costaGTSpatialDilation (1/4) z)) ∧
+              R.solutionGradient = J.gradient ∧ R.solutionHessian = J.hessian ∧
+              R.source = (fun z => (1/1024:ℝ)*F (costaGTSpatialDilation (1/4) z)) ∧
+              R.boundaryData = (fun x => (1/4:ℝ)*costaGTTangentialRobinData K' Q ((1/16:ℝ)*x)) ∧
+              R.boundaryDerivative = (fun x => (1/64:ℝ)*deriv (costaGTTangentialRobinData K' Q) ((1/16:ℝ)*x)) ∧
+              CostaGTBoundaryVectorFirstOrderControls
+                (costaGTQuarterControls (costaGTQuarterControls K')) R B B ∧
+              costaGTFlatObliqueConclusion (costaGTQuarterControls (costaGTQuarterControls K')) R CS ∧
+              (∀ x ∈ costaGTBoundaryInterval, ContDiffAt ℝ ∞ R.beta1 x ∧ ContDiffAt ℝ ∞ R.beta2 x) ∧
+              (∀ b ∈ [R.beta1,R.beta2], ∃ M₁ L₁ M₂ L₂ : ℝ,
+                0 ≤ M₁ ∧ 0 ≤ L₁ ∧ 0 ≤ M₂ ∧ 0 ≤ L₂ ∧
+                costaGTRealHolderBound (Icc (-(1/128:ℝ)) (1/128)) K'.alpha M₁ L₁ (deriv b) ∧
+                costaGTRealHolderBound (Icc (-(1/128:ℝ)) (1/128)) K'.alpha M₂ L₂ (deriv (deriv b)))) := by
+  have hglobal0 := costaArticle_constructed_tangentialDerivative_assembledProblem H α hp hl D ha he N I O
+  obtain ⟨δ,M,ρ₀,hδ,hM,hρ₀,K,hKα,K',hK',B,CS,hCS,hglobal⟩ := hglobal0
+  refine ⟨δ,M,ρ₀,hδ,hM,hρ₀,K,hKα,K',hK',B,CS,hCS,?_⟩
+  intro e he' hr
+  letI := costaExteriorChartedSpace H e.val e.property.1 hr
+  letI := costaExteriorChartedSpace_isManifold H e.val e.property.1 hr
+  have hselected := hglobal e he' hr
+  obtain ⟨u,hu,heq,hbc,hgeo,hends,hcharts⟩ := hselected
+  refine ⟨u,hu,heq,hbc,hgeo,hends,?_⟩
+  intro p hp'
+  have hchart0 := hcharts p hp'
+  obtain ⟨W,hcenter,hrho,hC3,hholder,hVdata,Q,hsol,hgrad,hhess,hb1,hb2,hc,hmatrix,hcontrols,hregular,hrobinHolder,hbulk,hrobin,hdata⟩ := hchart0
+  obtain ⟨J,A,hJholder,hJscaling,C,F,hF,hFscaled,hFid,hscaledBulk,hboundary,hscaledRobin,R,ha11,ha12,ha22,hb1R,hb2R,hcR,hβ1R,hβ2R,hVR,hgradR,hhessR,hFR,hgR,hdgR,hcontrolsR,hSchauder⟩ := hdata
+  have hβ : ∀ x ∈ costaGTBoundaryInterval, ContDiffAt ℝ ∞ Q.beta1 x ∧ ContDiffAt ℝ ∞ Q.beta2 x := by
+    intro x hx
+    exact ⟨(hregular x hx).1,(hregular x hx).2.1⟩
+  have hvector := costaGTTwiceScaledProblem_vector_regular K' Q R hβ hβ1R hβ2R
+  exact ⟨W,hcenter,hrho,hC3,hholder,hVdata,Q,hsol,hgrad,hhess,hb1,hb2,hc,
+    hmatrix,hcontrols,hregular,hrobinHolder,hbulk,hrobin,J,A,hJholder,hJscaling,C,F,hF,hFscaled,
+    hFid,hscaledBulk,hboundary,hscaledRobin,R,ha11,ha12,ha22,hb1R,hb2R,hcR,hβ1R,hβ2R,hVR,
+    hgradR,hhessR,hFR,hgR,hdgR,hcontrolsR,hSchauder,hvector⟩
+
+end SteklovLean.Costa
